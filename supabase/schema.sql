@@ -381,7 +381,8 @@ begin
   if p_people is null or jsonb_typeof(p_people) <> 'array' then
     raise exception 'INVALID_PEOPLE';
   end if;
-  if jsonb_array_length(p_people) not between 1 and 20 or length(p_people::text) > 20000 then
+  -- 단체 신청까지 200명. 앱의 maxPeople(lib/gathering.dart)과 같아야 한다. 글자 수는 한 사람당 1000자꼴.
+  if jsonb_array_length(p_people) not between 1 and 200 or length(p_people::text) > 200000 then
     raise exception 'INVALID_PEOPLE';
   end if;
   if length(coalesce(p_depositor, '')) > 50 or length(coalesce(p_memo, '')) > 1000 then

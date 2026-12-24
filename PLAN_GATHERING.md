@@ -217,7 +217,7 @@ Supabase 클라이언트는 순수 Dart 라 macOS·Windows·웹에서 똑같이 
 
 [신청하기] → 확인 창(인원·일정·금액) → 제출 → **완료 화면**: 금액, 입금계좌([복사]), "입금자명을 ○○○(으)로 해주세요", "휴대폰번호와 PIN으로 조회할 수 있습니다".
 
-검증: 이름 필수, 출생연도·성별·셀·존은 운영자가 집회마다 안 받음/선택/필수로 정함(기본: 출생연도·성별 필수), 휴대폰 형식(010-…), PIN 숫자 4자리, 도착일 ≤ 출발일, 1~20명.
+검증: 이름 필수, 출생연도·성별·셀·존은 운영자가 집회마다 안 받음/선택/필수로 정함(기본: 출생연도·성별 필수), 휴대폰 형식(010-…), PIN 숫자 4자리, 도착일 ≤ 출발일, 1~200명(단체 신청 — §29).
 **휴대폰 1개 = 신청 1건.** 같은 번호로 이미 신청이 있으면 "이미 신청하셨습니다 — 조회에서 수정하세요" 안내 (가족은 한 신청서에 동반자로 넣는다).
 
 ### 4.3 신청 조회
@@ -328,7 +328,7 @@ create table lookup_failures (phone text not null, at timestamptz not null defau
 
 | 함수 | 하는 일 |
 |---|---|
-| `submit_registration(gathering_id, phone, pin, people, depositor, memo, quoted)` | 신청 받는 중인지·마감일·인원 1~20명 확인 후 insert. 번호 중복이면 에러 |
+| `submit_registration(gathering_id, phone, pin, people, depositor, memo, quoted)` | 신청 받는 중인지·마감일·인원 1~200명 확인 후 insert. 번호 중복이면 에러 |
 | `lookup_registration(gathering_id, phone, pin)` | 최근 30분 오답 5회면 거부 → PIN 확인 → 신청 반환 (`pin_hash`·`admin_memo` 는 빼고). 틀리면 `lookup_failures` 에 기록하고 에러 대신 **null** (에러를 던지면 오답 기록까지 롤백돼 횟수 제한이 무력화된다) |
 | `update_registration(gathering_id, phone, pin, people, depositor, memo, quoted)` | PIN 확인 + `pending` 일 때만 수정. 상태·입금액은 못 건드린다 |
 | `cancel_registration(gathering_id, phone, pin)` | PIN 확인 + `pending` 일 때만 취소 |
@@ -1608,3 +1608,13 @@ ponytail: ③ 전의 옛 데스크톱 앱으로 **숙박비 별도를 켠 집회
 
 - 팀장(기획·설계 검토) → UI 설계(스위치 위치·문구, room-ui 스킬) → 백엔드(`FieldSpec`·`quote()`, 서버 변경 없음 확인)
   → 프론트(설정 창·칩·신청 웹 회비표) → QA(`test/fee_free_field_test.dart`, `flutter analyze && flutter test`).
+
+## 29. 신청 한 건 200명까지 (2026-12-23 사용자 요구)
+
+> "대표자 한명한테 최대 20명까지만 인원추가가 가능한데 200명까지 가능하게. 단체로 오는 경우들이 있어."
+
+- **제한**: 신청자 포함 200명. 앱 `maxPeople`(`lib/gathering.dart`), 서버 `_check_input`(인원 200, `people` 전체 20만 자) — 둘을 같이 고친다.
+  **schema.sql 을 먼저 적용하고 앱을 배포한다** (거꾸로면 21명부터 `INVALID_PEOPLE`).
+- **제출 검사**: 목록이 화면 밖 카드를 버려서 `Form.validate()` 는 보이는 칸만 본다. `_missing()` 이 모든 사람을 값으로 검사하고
+  `(동반 참석자 57: 이름)` 처럼 누구의 어느 칸인지 알려 준다.
+- **금액 내역 창**: 사람 수만큼 길어져 스크롤된다.
