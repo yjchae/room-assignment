@@ -641,6 +641,75 @@ void main() {
       expect((people.last.cell, people.last.zone), (null, null));
     });
 
+    /// [n]명이 다 채워진 신청의 수정 화면. 단체 신청 검사용.
+    Registration group(int n) => Registration(
+      id: 'grp',
+      gatheringId: 'g1',
+      phone: '01012345678',
+      people: [
+        for (var i = 0; i < n; i++)
+          Person(name: '단체$i', gender: 'M', birthYear: 1985),
+      ],
+      createdAt: DateTime(2026, 9, 1),
+    );
+
+    testWidgets('단체 신청: 200명까지 추가되고 내역 창이 넘치지 않는다 (§29)', (tester) async {
+      setView(tester, const Size(400, 900));
+      await pumpPage(
+        tester,
+        ApplyPage(gathering: sample(), editing: group(199)),
+      );
+      final add = find.widgetWithText(OutlinedButton, '동반 참석자 추가 (가족 등)');
+      // 카드 높이가 들쭉날쭉해 끝까지 몇 번 나눠 내려간다.
+      Future<void> toEnd() async {
+        final pos = tester
+            .state<ScrollableState>(find.byType(Scrollable).first)
+            .position;
+        for (var i = 0; i < 20 && add.evaluate().isEmpty; i++) {
+          pos.jumpTo(pos.maxScrollExtent);
+          await tester.pump();
+        }
+        await tester.ensureVisible(add);
+        await tester.pumpAndSettle();
+      }
+
+      await toEnd();
+      expect(tester.widget<OutlinedButton>(add).onPressed, isNotNull);
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      await toEnd();
+      expect(find.text('동반 참석자 199'), findsOneWidget);
+      expect(tester.widget<OutlinedButton>(add).onPressed, isNull);
+
+      await tester.tap(find.textContaining('성인 199'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('단체 신청: 화면 밖 사람의 빈칸도 막고 누구인지 알려 준다 (§29)', (tester) async {
+      for (final (blank, what) in [
+        ((Person p) => p.name = '', '이름'),
+        ((Person p) => p.birthYear = 12, '출생연도'),
+      ]) {
+        final r = group(60);
+        blank(r.people[40]);
+        setView(tester, const Size(400, 900));
+        await pumpPage(
+          tester,
+          ApplyPage(key: UniqueKey(), gathering: sample(), editing: r),
+        );
+        await tester.tap(find.widgetWithText(FilledButton, '수정 저장'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('이대로 수정할까요?'), findsNothing);
+        // 안내는 목록 맨 끝에 있다. 창을 늘려 끝까지 그린다.
+        setView(tester, const Size(400, 60000));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('(동반 참석자 40: $what)'), findsOneWidget);
+      }
+    });
+
     testWidgets('회비 무료 항목: 체크하는 즉시 그 사람 금액이 0원으로 (§28.2)', (tester) async {
       setView(tester, const Size(400, 3200));
       final g = sample()

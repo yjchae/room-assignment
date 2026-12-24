@@ -105,7 +105,14 @@ select t.err($q$select room.submit_registration('00000000-0000-0000-0000-0000000
 select t.err($q$select room.submit_registration('00000000-0000-0000-0000-000000000001', '01011112222', '12345', '[{"name":"a"}]', null, null, 0)$q$, 'INVALID_PIN');
 select t.err($q$select room.submit_registration('00000000-0000-0000-0000-000000000001', '01011112222', '1234', '[]', null, null, 0)$q$, 'INVALID_PEOPLE');
 select t.err($q$select room.submit_registration('00000000-0000-0000-0000-000000000001', '01011112222', '1234', '{"name":"a"}', null, null, 0)$q$, 'INVALID_PEOPLE');
-select t.err($q$select room.submit_registration('00000000-0000-0000-0000-000000000001', '01011112222', '1234', (select jsonb_agg(jsonb_build_object('name', i)) from generate_series(1, 21) i), null, null, 0)$q$, 'INVALID_PEOPLE');
+select t.err($q$select room.submit_registration('00000000-0000-0000-0000-000000000001', '01011112222', '1234', (select jsonb_agg(jsonb_build_object('name', i)) from generate_series(1, 201) i), null, null, 0)$q$, 'INVALID_PEOPLE');
+select t.err($q$select room.submit_registration('00000000-0000-0000-0000-000000000001', '01011112222', '1234', jsonb_build_array(jsonb_build_object('name', repeat('가', 200001))), null, null, 0)$q$, 'INVALID_PEOPLE');
+-- 단체 200명은 한 사람이 500자를 넘게 써도 된다 (뒤 검사의 건수에 섞이지 않게 되돌린다)
+begin;
+select t.ok(room.submit_registration('00000000-0000-0000-0000-000000000001', '01011112222', '1234',
+  (select jsonb_agg(jsonb_build_object('name', '단체' || i, 'extra', jsonb_build_object('비고', repeat('가', 500)))) from generate_series(1, 200) i),
+  null, null, 0) is not null, '단체 200명 신청이 된다');
+rollback;
 select t.err($q$select room.submit_registration('00000000-0000-0000-0000-000000000001', '01011112222', '1234', '[{"name":"a"}]', repeat('가', 51), null, 0)$q$, 'INVALID_TEXT');
 select t.err($q$select room.submit_registration('00000000-0000-0000-0000-000000000001', '01011112222', '1234', '[{"name":"a"}]', null, null, -1)$q$, 'INVALID_QUOTED');
 

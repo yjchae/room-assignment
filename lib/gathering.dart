@@ -1325,6 +1325,10 @@ String fmtPhone(String p) {
 /// 서버와 같은 규칙: 010 등 01X 로 시작하는 10~11자리.
 bool validPhone(String p) => RegExp(r'^01[0-9]{8,9}$').hasMatch(digitsOnly(p));
 
+/// 신청 한 건에 넣을 수 있는 사람 수 (신청자 포함). 교회 단위 단체 신청까지 받는다.
+/// 최종 관문은 서버의 `_check_input` — 바꾸면 supabase/schema.sql 도 같이 고친다.
+const maxPeople = 200;
+
 final _rand = math.Random.secure();
 
 String newPersonId() =>

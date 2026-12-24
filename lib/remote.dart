@@ -694,7 +694,8 @@ String errorText(Object e) {
     'CLOSED': '지금은 신청을 받지 않습니다.',
     'INVALID_PHONE': '휴대폰번호를 확인하세요. (010으로 시작하는 숫자)',
     'INVALID_PIN': 'PIN은 숫자 4자리입니다.',
-    'INVALID_PEOPLE': '참석자는 1~20명까지 입력할 수 있습니다.',
+    'INVALID_PEOPLE':
+        '참석자는 1~$maxPeople명까지 입력할 수 있습니다. 인원이 맞다면 추가 항목의 긴 글을 줄여 주세요.',
     'INVALID_TEXT': '입금자명은 50자, 메모는 1000자까지입니다.',
     'INVALID_QUOTED': '금액을 계산하지 못했습니다. 새로고침 후 다시 시도하세요.',
     'INVALID_ITEMS': '할 일은 200줄까지 적을 수 있습니다. 줄을 줄여서 저장하세요.',

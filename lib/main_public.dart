@@ -712,7 +712,7 @@ class _ApplyPageState extends State<ApplyPage> {
             OutlinedButton.icon(
               icon: const Icon(Icons.person_add_alt, size: 18),
               label: const Text('동반 참석자 추가 (가족 등)'),
-              onPressed: forms.length >= 20 ? null : _addCompanion,
+              onPressed: forms.length >= maxPeople ? null : _addCompanion,
             ),
             const SizedBox(height: 12),
             _Section(
@@ -1235,23 +1235,34 @@ class _ApplyPageState extends State<ApplyPage> {
     ],
   );
 
+  /// 이 사람 칸에서 채워야 할 것. null = 다 됐다.
+  /// Form 은 지금 화면에 그려진 칸만 검사한다(목록이 화면 밖 카드를 버린다). 단체 신청은 대부분이
+  /// 화면 밖이라 값으로 직접 본다. 카드의 validator 와 같은 규칙이어야 한다.
+  String? _missing(_PersonForm f) {
+    bool blank(TextEditingController c) => c.text.trim().isEmpty;
+    if (blank(f.name)) return '이름';
+    if (f.toPerson(g) == null) return '출생연도';
+    if (g.requires('gender') && f.gender == null) return '성별';
+    if (g.requires('cell') && blank(f.cell)) return '셀';
+    if (g.requires('zone') && blank(f.zone)) return '존';
+    // 체크 칸이 필수면 체크해야 신청된다 (스탭만 받는 집회).
+    if (g.requires('staff') && !f.staff) return '스탭 신청';
+    if (g.asks('minister') && f.minister && blank(f.church)) return '교회 이름';
+    if (!_picked(f)) return '참석하는 날';
+    return null;
+  }
+
   Future<void> _submit() async {
     setState(() {
       tried = true;
       serverError = null;
     });
     final formOk = formKey.currentState!.validate();
-    final genderOk =
-        !g.requires('gender') || forms.every((f) => f.gender != null);
-    final daysOk = forms.every(_picked);
-    // 체크 칸이 필수면 체크해야 신청된다 (스탭만 받는 집회).
-    final staffOk = !g.requires('staff') || forms.every((f) => f.staff);
-    if (!formOk ||
-        !genderOk ||
-        !staffOk ||
-        !daysOk ||
-        (!editing && !widget.admin && !consent)) {
-      setState(() => serverError = '빨간 표시된 칸을 확인하세요.');
+    final bad = forms.indexWhere((f) => _missing(f) != null);
+    if (!formOk || bad >= 0 || (!editing && !widget.admin && !consent)) {
+      // 동반자는 화면 밖일 수 있어 누구의 어느 칸인지 적어 준다.
+      final where = bad > 0 ? ' (동반 참석자 $bad: ${_missing(forms[bad])})' : '';
+      setState(() => serverError = '빨간 표시된 칸을 확인하세요.$where');
       return;
     }
     final people = [
@@ -1394,7 +1405,8 @@ class _TotalBar extends StatelessWidget {
                           context: context,
                           builder: (_) => Padding(
                             padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-                            child: QuoteTable(q),
+                            // 단체 신청은 줄이 창보다 길다.
+                            child: SingleChildScrollView(child: QuoteTable(q)),
                           ),
                         ),
                   child: Column(
