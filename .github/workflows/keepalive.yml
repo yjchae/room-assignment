@@ -11,13 +11,15 @@ on:
     - cron: '0 3 */3 * *' # 3일마다 UTC 03:00 = 한국 12:00
   workflow_dispatch: # Actions 탭에서 [Run workflow] 로 바로 확인
 
+# 테이블은 public 이 아니라 room 스키마에 있다 → Accept-Profile 헤더가 없으면 404.
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
       - run: |
           curl -fsS --retry 3 "$SUPABASE_URL/rest/v1/gatherings?select=id&limit=1" \
-            -H "apikey: $SUPABASE_ANON_KEY" > /dev/null
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Accept-Profile: room" > /dev/null
           echo "Supabase OK"
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
